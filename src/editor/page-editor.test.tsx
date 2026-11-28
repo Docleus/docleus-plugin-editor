@@ -37,18 +37,17 @@ async function mount(save: PageEditorProps["save"]) {
     createEditorRegistry(new Context()),
     errors,
   ) as unknown as ComponentType<PageEditorProps>;
+  const props: PageEditorProps = {
+    orgId: "org",
+    spaceId: "space",
+    branch: "main",
+    entryId: "page",
+    body: { id: "root", type: "doc", v: 1, attrs: {}, content: [] },
+    save,
+    onSaveState: (state) => states.push(state),
+  };
   await act(async () => {
-    root.render(
-      createElement(PageEditor, {
-        orgId: "org",
-        spaceId: "space",
-        branch: "main",
-        entryId: "page",
-        body: { id: "root", type: "doc", v: 1, attrs: {}, content: [] },
-        save,
-        onSaveState: (state) => states.push(state),
-      }),
-    );
+    root.render(createElement(PageEditor, props));
   });
   const element = host.querySelector<HTMLElement & { editor: Editor }>(
     ".tiptap",
@@ -62,7 +61,11 @@ async function mount(save: PageEditorProps["save"]) {
     host.remove();
   };
   cleanups.push(unmount);
-  return { host, editor: element.editor, states, errors, unmount };
+  const update = async (next: Partial<PageEditorProps>) => {
+    Object.assign(props, next);
+    await act(async () => root.render(createElement(PageEditor, props)));
+  };
+  return { host, editor: element.editor, states, errors, unmount, update };
 }
 
 async function type(editor: Editor, text: string) {
@@ -94,6 +97,27 @@ function text(document: unknown) {
 }
 
 describe("page autosave", () => {
+  it.each([false, true])(
+    "reports a moving save to the current branch callback (failure: %s)",
+    async (hasFailure) => {
+      const write = deferred();
+      const mounted = await mount(() => write.promise);
+      await type(mounted.editor, "A");
+      await saveNow(mounted.host);
+      const states: SaveState[] = [];
+      await mounted.update({
+        branch: "cr/1",
+        onSaveState: (state) => states.push(state),
+      });
+      await act(async () => {
+        if (hasFailure) write.reject(new Error("write failed"));
+        else write.resolve();
+      });
+      expect(states.at(-1)?.kind).toBe(hasFailure ? "error" : "saved");
+      expect(mounted.states.at(-1)?.kind).toBe("saving");
+    },
+  );
+
   it.each([false, true])(
     "drains edits during a save (unmount: %s)",
     async (isLeaving) => {

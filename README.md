@@ -30,6 +30,8 @@ The page editor for Docleus: a Tiptap/ProseMirror shell with a toolbar, a slash 
 Status: editing and saving, alone or together through a collaboration provider
 such as `docleus-plugin-collab`.
 
+Save completion and failure follow the current host callback when the first write moves an existing editor to a draft branch.
+
 ## Entries
 
 - `editor`: the plugin. It needs the host's `ui` service, provides `ctx.editor`, and fills the `page.editor` slot. There is no server entry.
