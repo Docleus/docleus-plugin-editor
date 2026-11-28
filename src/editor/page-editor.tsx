@@ -127,19 +127,18 @@ function EditorBody({
   const isUnmounted = useRef(false);
   const latestDocument = useRef<JSONContent | undefined>(undefined);
   const [save, setSaveLocal] = useState<SaveState>({ kind: "saved" });
-  const { onSaveState } = page;
+  const onSaveState = useRef(page.onSaveState);
+  onSaveState.current = page.onSaveState;
   // Nothing is reported until the first change, so the host shows no save
   // state for a page that was only opened.
   const hasChanged = useRef(false);
-  const setSave = useCallback(
-    (state: SaveState) => {
-      if (isUnmounted.current) return;
-      setSaveLocal(state);
-      isDirty.current = state.kind === "dirty";
-      if (state.kind !== "saved" || hasChanged.current) onSaveState?.(state);
-    },
-    [onSaveState],
-  );
+  const setSave = useCallback((state: SaveState) => {
+    if (isUnmounted.current) return;
+    setSaveLocal(state);
+    isDirty.current = state.kind === "dirty";
+    if (state.kind !== "saved" || hasChanged.current)
+      onSaveState.current?.(state);
+  }, []);
   const slash = useRef<SlashMenuControl | null>(null);
   const blockMenu = useRef<BlockMenuControl | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
