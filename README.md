@@ -105,3 +105,5 @@ before 1.0.
 ## Compatibility
 
 Version `0.0.13` supports core and SDK `0.0.1` through `0.0.13` with matching `>=0.0.1 <0.0.14` manifest and SDK peer ranges. Use complete distribution `0.0.15` for the repaired first-title editing workflow.
+
+When an embedded host omits `onSaveState`, the editor displays its own save status and failure message while retaining unsaved input. Hosts supplying the callback own that status display.

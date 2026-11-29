@@ -267,7 +267,7 @@ function EditorBody({
       }}
     >
       {/* Shown only when the host does not show the save state itself. */}
-      {isEditable && !onSaveState && hasChanged.current && (
+      {isEditable && !page.onSaveState && hasChanged.current && (
         <span
           className={`docleus-save-state docleus-save-${save.kind}`}
           role="status"
