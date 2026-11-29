@@ -97,6 +97,21 @@ function text(document: unknown) {
 }
 
 describe("page autosave", () => {
+  it("shows save failures when the host omits its save-state callback", async () => {
+    const write = deferred();
+    const mounted = await mount(() => write.promise);
+    await mounted.update({ onSaveState: undefined });
+    await type(mounted.editor, "Keep this draft");
+    await saveNow(mounted.host);
+    await act(async () => write.reject(new Error("Storage unavailable")));
+    expect(mounted.host.querySelector('[role="status"]')?.textContent).toBe(
+      "Save failed: Storage unavailable",
+    );
+    expect(mounted.editor.getText()).toBe("Keep this draft");
+    await mounted.update({ onSaveState: () => {} });
+    expect(mounted.host.querySelector('[role="status"]')).toBeNull();
+  });
+
   it.each([false, true])(
     "reports a moving save to the current branch callback (failure: %s)",
     async (hasFailure) => {
